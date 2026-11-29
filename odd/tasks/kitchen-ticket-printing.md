@@ -38,6 +38,9 @@ Kitchen printers print an 80mm ticket on the kitchen device when an order arrive
 - 3f461d0 settings table + guarded RPCs + repository (≈380 lines).
 - 5804c1f board/orders wiring + settings UI (≈430 lines).
 
+- cd5110f responsive fix for Pedidos abiertos (sheet variants + container-query grid, 6 files).
+- 863c005 ficha pause while printing (migration, primitives, tokenless UI, ticket, docs).
+
 One cohesive behavior, so a single review is reasonable; the three commits are the review order. The whole branch is 643 non-test plus 855 test lines, above the ~400-line single-slice guidance: if this ships as a PR, split it as printing core → settings → wiring, or chain it (T1/T2 are independent of each other).
 
 ## Log
