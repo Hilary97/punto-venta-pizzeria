@@ -61,6 +61,16 @@ describe('OpenOrdersList', () => {
     expect(screen.getByRole('button', { name: 'Cancelar pedido' })).toBeVisible()
   })
 
+  it('shows the ficha chip only when the order has a token', () => {
+    render(
+      <MemoryRouter>
+        <OpenOrdersList orders={[order, { ...order, id: 'order-2', customerName: 'Ana', token: null }]} canCharge {...handlers} />
+      </MemoryRouter>,
+    )
+    expect(screen.getByText('Ficha 12')).toBeVisible()
+    const tokenless = screen.getByText('Ana').closest('li')!
+    expect(within(tokenless).queryByText(/Ficha|Sin ficha/)).not.toBeInTheDocument()
+  })
 
   it('wraps the card header so a long customer name stacks instead of squeezing', () => {
     render(<MemoryRouter><OpenOrdersList orders={[order]} canCharge {...handlers} /></MemoryRouter>)

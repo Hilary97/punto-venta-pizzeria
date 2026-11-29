@@ -40,7 +40,10 @@ export function PrinterSettingsSection({ canEdit, settings, error, saving = fals
               {option.label}
             </label>
           ))}
-          <p className="text-xs text-slate-500">El tique se imprime en 80 mm con el diálogo de impresión del navegador.</p>
+          <p className="text-xs text-slate-500">
+            El tique se imprime en 80 mm con el diálogo de impresión del navegador. Con la impresión prendida, los
+            pedidos nuevos ya no toman ficha: el tique impreso los identifica (mesa y nombre del cliente).
+          </p>
         </fieldset>
       ) : (
         <div className="flex flex-col gap-1 text-sm text-slate-600">

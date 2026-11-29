@@ -247,7 +247,7 @@ describe('open orders', () => {
     expect(within(delivered).getByText('Entregado')).toBeVisible()
     expect(within(delivered).queryByText('Sin ficha')).not.toBeInTheDocument()
     const pending = screen.getByText('Beto').closest('li')!
-    expect(within(pending).getByText('Sin ficha')).toBeVisible()
+    expect(within(pending).queryByText(/Ficha|Sin ficha/)).not.toBeInTheDocument()
     expect(within(pending).queryByText('Entregado')).not.toBeInTheDocument()
   })
 
@@ -550,7 +550,7 @@ describe('guided steps: step indicator and Mesa step', () => {
     expect(tableTile(3)).toHaveClass('min-h-[104px]')
   })
 
-  it('shows a scheduled table with its time instead of the Sin ficha line', async () => {
+  it('shows a tokenless table with its schedule, without any ficha mention', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(at(10, 25))
     vi.mocked(listOpenOrders).mockResolvedValue([
@@ -560,7 +560,19 @@ describe('guided steps: step indicator and Mesa step', () => {
     await screen.findByRole('heading', { name: 'Elige la mesa' })
     expect(tableTile(3)).toHaveTextContent('Ocupada')
     expect(tableTile(3)).toHaveTextContent(/Programado \d{1,2}:30/)
-    expect(tableTile(3)).not.toHaveTextContent('Sin ficha')
+    expect(tableTile(3)).not.toHaveTextContent(/Ficha|Sin ficha/)
+    expect(tableTile(3)).toHaveTextContent('Jorge')
+  })
+
+  it('shows a tokenless open table with minutes and waiter only', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(at(10, 25))
+    vi.mocked(listOpenOrders).mockResolvedValue([{ ...openOrder, token: null, waiterName: 'Jorge' }])
+    renderPage()
+    await screen.findByRole('heading', { name: 'Elige la mesa' })
+    expect(tableTile(3)).toHaveTextContent('Ocupada')
+    expect(tableTile(3)).toHaveTextContent('25 min')
+    expect(tableTile(3)).not.toHaveTextContent(/Ficha|Sin ficha/)
     expect(tableTile(3)).toHaveTextContent('Jorge')
   })
 

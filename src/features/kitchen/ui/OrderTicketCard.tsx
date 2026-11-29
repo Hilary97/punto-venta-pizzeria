@@ -145,9 +145,11 @@ export function OrderTicketCard({
         </span>
       </div>
       <ServiceBadge service={order.service} className={text.token} />
-      <p className={`self-start rounded-lg border-2 border-amber-500 bg-amber-50 px-3 py-1 font-bold text-amber-900 dark:bg-amber-950 dark:text-amber-100 ${text.token}`}>
-        {tokenLabel(order.token)}
-      </p>
+      {typeof order.token === 'number' && (
+        <p className={`self-start rounded-lg border-2 border-amber-500 bg-amber-50 px-3 py-1 font-bold text-amber-900 dark:bg-amber-950 dark:text-amber-100 ${text.token}`}>
+          {tokenLabel(order.token)}
+        </p>
+      )}
       {order.scheduledFor && <p className={`font-bold text-slate-700 ${text.waiter}`}>{pickupTimeLabel(order.scheduledFor)}</p>}
       {order.waiterName && <p className={`text-slate-500 ${text.waiter}`}>Atendió: {order.waiterName}</p>}
       {missing && (

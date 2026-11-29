@@ -106,7 +106,6 @@ describe('buildKitchenTicket', () => {
       { kind: 'text', text: 'María', emphasis: 'bold' },
       { kind: 'text', text: '15:05', emphasis: 'normal' },
       { kind: 'text', text: 'Para llevar', emphasis: 'normal' },
-      { kind: 'text', text: 'Sin ficha', emphasis: 'normal' },
       { kind: 'text', text: 'Para las 3:30 p.m.', emphasis: 'bold' },
       { kind: 'separator' },
       { kind: 'text', text: '1 × Refresco', emphasis: 'bold' },

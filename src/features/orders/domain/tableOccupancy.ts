@@ -14,7 +14,7 @@ export interface TableOccupancy {
 function describe(order: Order, now: Date): TableOccupancy {
   const minutes = Math.max(0, Math.floor((now.getTime() - Date.parse(order.createdAt)) / 60_000))
   const parts: string[] = []
-  if (order.token !== undefined) parts.push(tokenLabel(order.token))
+  if (typeof order.token === 'number') parts.push(tokenLabel(order.token))
   parts.push(`${minutes} min`)
   if (order.waiterName) parts.push(order.waiterName)
   const detail = parts.join(' · ')

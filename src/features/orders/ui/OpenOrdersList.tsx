@@ -49,7 +49,7 @@ export function OpenOrdersList({
                 Entregado
               </p>
             ) : (
-              order.token !== undefined && (
+              typeof order.token === 'number' && (
                 <p className="self-start rounded-lg border-2 border-amber-500 bg-amber-50 px-3 py-1 text-lg font-bold text-amber-900 dark:border-amber-600 dark:bg-amber-950/60 dark:text-amber-100">
                   {tokenLabel(order.token)}
                 </p>

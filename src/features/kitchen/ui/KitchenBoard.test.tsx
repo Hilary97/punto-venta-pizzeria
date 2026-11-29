@@ -298,13 +298,13 @@ describe('KitchenBoard', () => {
     expect(within(card).getByText('Ficha 3')).toBeVisible()
   })
 
-  it('shows the token, or Sin ficha when the order has none', async () => {
+  it('shows Ficha N only for a numeric token, and nothing for a tokenless one', async () => {
     const orders = [order(), order({ id: 'o2', tableNumber: 5, customerName: null, token: null })]
     render(<KitchenBoard source={makeSource([orders])} stationLabel="Pizzas" />)
     const first = (await screen.findByText('M-4 · Ana')).closest('li')!
     expect(within(first).getByText('Ficha 7')).toBeVisible()
     const second = screen.getByText('M-5').closest('li')!
-    expect(within(second).getByText('Sin ficha')).toBeVisible()
+    expect(within(second).queryByText(/Ficha|Sin ficha/)).toBeNull()
   })
 
   it('shows the empty state', async () => {

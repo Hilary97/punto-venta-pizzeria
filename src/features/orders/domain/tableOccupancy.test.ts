@@ -27,7 +27,7 @@ describe('tableOccupancy', () => {
   it('leaves out missing waiter and token data, and never shows negative minutes', () => {
     const map = tableOccupancy([{ ...base, waiterName: null, token: undefined, createdAt: minutesAgo(-5) }], now)
     expect(map.get(6)!.detail).toBe('0 min')
-    expect(tableOccupancy([{ ...base, token: null }], now).get(6)!.detail).toBe('Sin ficha · 22 min · Lucía')
+    expect(tableOccupancy([{ ...base, token: null }], now).get(6)!.detail).toBe('22 min · Lucía')
   })
 
   it('reports a scheduled order with its pickup time', () => {

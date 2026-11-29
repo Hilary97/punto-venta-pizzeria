@@ -56,7 +56,8 @@ export function buildKitchenTicket(order: KitchenOrder, options: KitchenTicketOp
   if (typeof options.turn === 'number') blocks.push(big(`#${options.turn}`))
   blocks.push(bold(orderLabel(order)), normal(timeLabel(order.createdAt)))
   if (order.service != null) blocks.push(normal(serviceLabel(order.service)))
-  blocks.push(normal(tokenLabel(order.token)))
+  // No ficha line when the order has none: with ticket printing on, orders stop taking a physical ficha at all.
+  if (typeof order.token === 'number') blocks.push(normal(tokenLabel(order.token)))
   if (order.scheduledFor) blocks.push(bold(pickupTimeLabel(order.scheduledFor)))
   if (order.waiterName) blocks.push(normal(`Atendió: ${order.waiterName}`))
   blocks.push(separator)

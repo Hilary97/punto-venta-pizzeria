@@ -171,6 +171,14 @@ se implementa otra `PrintTransport` y se devuelve desde `activePrintTransport()`
 pantallas ni las opciones cambian. Con el diálogo del navegador el sistema operativo
 muestra su ventana de impresión; para impresión silenciosa hace falta ese puente local.
 
+Con **Imprimir tique en cocina al llegar el pedido** prendido, los pedidos nuevos **ya no toman
+ficha**: el reparto de fichas físicas (1..50) se pausa y el tique impreso pasa a identificar el
+pedido por mesa y nombre del cliente. La pausa vive en la base (`free_order_token()` devuelve
+`null` en ese modo, y por ahí pasan el alta, la liberación de programados y la re-adquisición al
+agregar productos). Los pedidos que ya estaban abiertos conservan su ficha hasta cerrarse, y al
+apagar la opción las fichas vuelven a repartirse. Migración asociada:
+`supabase/migrations/20261205120000_no_token_when_printing.sql`.
+
 Requiere la migración `supabase/migrations/20261204120000_kitchen_ticket_printing.sql`
 (tabla más los RPCs `get_kitchen_ticket_printing`, `admin_set_kitchen_ticket_printing` y
 `device_kitchen_ticket_printing`). Sin ella, la pantalla de Cocina muestra el error de
