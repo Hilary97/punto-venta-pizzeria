@@ -77,6 +77,8 @@ interface OrderTicketCardProps {
   actionClassName: string
   pending: boolean
   onAction: () => void
+  /** Prints this ticket on the kitchen printer; omitted where paper makes no sense. */
+  onPrint?: () => void
 }
 
 interface WaitingTicketCardProps {
@@ -116,6 +118,7 @@ export function OrderTicketCard({
   actionClassName,
   pending,
   onAction,
+  onPrint,
 }: OrderTicketCardProps) {
   const delay = delayLevel(order.createdAt, useNow())
   const text = TEXT[textSize]
@@ -159,6 +162,15 @@ export function OrderTicketCard({
         <p className={`break-words rounded-lg bg-amber-100 px-3 py-2 font-medium text-amber-900 dark:bg-amber-900 dark:text-amber-100 ${text.note}`}>
           Nota del pedido: {order.notes}
         </p>
+      )}
+      {onPrint && (
+        <button
+          type="button"
+          onClick={onPrint}
+          className="flex min-h-12 items-center justify-center rounded-xl border-2 border-slate-300 bg-white font-bold text-slate-800 shadow-sm transition-colors hover:bg-slate-100"
+        >
+          Imprimir tique
+        </button>
       )}
       <button
         type="button"

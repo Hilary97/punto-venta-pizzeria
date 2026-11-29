@@ -1,9 +1,11 @@
 import { useCallback, useState } from 'react'
+import { toUserMessage } from '../../../shared/errors'
 import { Button } from '../../../shared/ui/Button'
 import { ErrorBanner } from '../../../shared/ui/ErrorBanner'
 import { Spinner } from '../../../shared/ui/Spinner'
 import { cn } from '../../../shared/ui/cn'
 import { STATION_LABELS, ticketKey, type DeliverySource, type KitchenOrder, type KitchenStation } from '../domain/kitchen'
+import { printKitchenTicket } from '../../printing/ui/printTicket'
 import { OrderTicketCard } from './OrderTicketCard'
 import { useOrderBoard } from './useOrderBoard'
 
@@ -53,11 +55,22 @@ export function DeliveryBoard({ source, sectioned = false, pollIntervalMs }: Del
   const { orders, error, pendingIds, reload, runAction } = useOrderBoard({ list, act, subscribe: source.subscribe, pollIntervalMs })
   const [section, setSection] = useState<DeliverySection>('pizza')
   const [selectedToken, setSelectedToken] = useState<number | null>(null)
+  const [printError, setPrintError] = useState<string | null>(null)
   const visible = orders && sectioned ? inSection(orders, section) : orders
   const tokens = visible ? tokensOf(visible) : []
   // A token that was delivered or is absent from this section falls back to every order.
   const activeToken = selectedToken !== null && tokens.includes(selectedToken) ? selectedToken : null
   const shown = visible && (activeToken === null ? visible : visible.filter((order) => order.token === activeToken))
+  const banner = error ?? printError
+
+  async function printTicket(order: KitchenOrder) {
+    setPrintError(null)
+    try {
+      await printKitchenTicket(order, { station: null, turn: null })
+    } catch (e) {
+      setPrintError(toUserMessage(e))
+    }
+  }
 
   return (
     <section aria-label="Entrega de pedidos" className="flex flex-col gap-4 p-4">
@@ -113,9 +126,9 @@ export function DeliveryBoard({ source, sectioned = false, pollIntervalMs }: Del
           </div>
         </div>
       )}
-      {error && <ErrorBanner message={error} />}
+      {banner && <ErrorBanner message={banner} />}
       {shown === null ? (
-        !error && <Spinner label="Cargando pedidos…" />
+        !banner && <Spinner label="Cargando pedidos…" />
       ) : shown.length === 0 ? (
         <p className="p-8 text-center text-lg text-slate-500">Sin pedidos listos para entregar</p>
       ) : (
@@ -129,6 +142,7 @@ export function DeliveryBoard({ source, sectioned = false, pollIntervalMs }: Del
               actionClassName="bg-red-700 text-xl hover:bg-red-800 active:bg-red-900"
               pending={pendingIds.has(ticketKey(order))}
               onAction={() => void runAction(order)}
+              onPrint={() => void printTicket(order)}
             />
           ))}
         </ul>

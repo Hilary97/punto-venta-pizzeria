@@ -13,12 +13,19 @@ import { addOrderItems, cancelOrder, createOrder, listOpenOrders, setOrderNotes 
 import { pizzaCatalogFixture } from '../../pizza/ui/pizzaCatalogFixture'
 import { GHOST_TAP_GUARD_MS } from '../../pizza/ui/PizzaBuilderModal'
 import { subscribeKitchenChanges } from '../../kitchen/infrastructure/kitchenRepository'
+import { fetchPrinterSettings } from '../../printing/infrastructure/printerSettingsRepository'
 import { OrdersPage } from './OrdersPage'
 
 /** Real wait for the builder's ghost-tap guard after a size tap moves on by itself. */
 const waitGhostTapGuard = () => act(() => new Promise((resolve) => setTimeout(resolve, GHOST_TAP_GUARD_MS)))
 
 vi.mock('../../kitchen/infrastructure/kitchenRepository', () => ({ subscribeKitchenChanges: vi.fn() }))
+
+vi.mock('../../printing/infrastructure/printerSettingsRepository', () => ({
+  fetchPrinterSettings: vi.fn(),
+  fetchDevicePrinterSettings: vi.fn(),
+  setPrinterSettings: vi.fn(),
+}))
 
 vi.mock('../../pizza/infrastructure/pizzaRepository', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../pizza/infrastructure/pizzaRepository')>()),
@@ -81,6 +88,7 @@ beforeEach(() => {
   ])
   vi.mocked(listOpenOrders).mockResolvedValue([openOrder])
   vi.mocked(createOrder).mockResolvedValue('new-order')
+  vi.mocked(fetchPrinterSettings).mockResolvedValue({ autoOpenKitchen: false, autoPrintTickets: false })
   vi.mocked(addOrderItems).mockResolvedValue('order-1')
   vi.mocked(cancelOrder).mockResolvedValue('order-1')
   vi.mocked(setOrderNotes).mockResolvedValue('order-1')
@@ -1073,6 +1081,24 @@ describe('guided steps: Revisar step', () => {
     expect(screen.getByRole('button', { name: 'Aquí' })).toHaveAttribute('aria-pressed', 'false')
     expect(tableTile(4)).toHaveAttribute('aria-pressed', 'false')
     expect(screen.getByText('Falta: elegir Aquí o Para llevar')).toBeVisible()
+  })
+
+  it('opens the kitchen screen after sending when the option is on', async () => {
+    vi.mocked(fetchPrinterSettings).mockResolvedValue({ autoOpenKitchen: true, autoPrintTickets: false })
+    const user = userEvent.setup()
+    renderPage()
+    await reachReview(user, { taps: 2, name: 'Luis Perez' })
+    await user.click(screen.getByRole('button', { name: /enviar a cocina/i }))
+    expect(await screen.findByTestId('location')).toHaveTextContent('/cocina')
+  })
+
+  it('stays on the orders screen when the option is off', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await reachReview(user, { taps: 2, name: 'Luis Perez' })
+    await user.click(screen.getByRole('button', { name: /enviar a cocina/i }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Pedido registrado correctamente.')
+    expect(screen.queryByTestId('location')).toBeNull()
   })
 
   it('shows an error banner and keeps the draft when sending fails', async () => {
