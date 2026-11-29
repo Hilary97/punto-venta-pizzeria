@@ -1,7 +1,7 @@
 // @vitest-environment node
 // Independent verifier probes for S9/T6: no ficha while kitchen ticket printing is on.
 import { afterEach, describe, expect, it } from 'vitest'
-import { applyMigration, asAnon, asSuperuser, asUser, createProfile, createTestDb, type TestDb } from './db.ts'
+import { asAnon, asSuperuser, asUser, createProfile, createTestDb, type TestDb } from './db.ts'
 
 type Json = Record<string, any>
 
