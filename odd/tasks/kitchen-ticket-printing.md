@@ -1,0 +1,47 @@
+# Feature: Kitchen ticket printing + open kitchen screen on send
+
+Branch: `feat/kitchen-ticket-printing` (from `main` `e5c3cf2`)
+Kitchen printers print an 80mm ticket on the kitchen device when an order arrives, and an option opens the kitchen screen when an order is sent.
+
+## Specs
+
+- S1: "que este la opcion de que apresca la interfaz de cocina al mandar pedidos" — a persisted option (default off) that, when on, takes the signed-in orders workspace to the kitchen screen (`/cocina`) after an order is sent successfully.
+- S2: "que valla a imprimir tiktes" — a persisted option (default off) that, when on, makes the kitchen board print one ticket per order that arrives while the board is open.
+- S3: User decision: "El dispositivo de cocina al recibir el pedido" — printing happens on the kitchen device when the order arrives, never on the device that sent it, so a single ticket is printed per order regardless of how many tills or waiter phones send orders.
+- S4: The ticket is 80mm and shows: turn number, order label (table + customer name), created time, service badge, token (ficha), pickup time when scheduled, waiter name, and every pending line as `quantity × product` with pizza portions/styles/ingredients/extras and style descriptions, an "Agregado HH:MM" marker for lines added later, and the line note; then the order note and a footer with station and print time. The turn is the board's queue position (`#N`), printed separately from the ficha/token.
+- S5: Every ticket card on the kitchen and delivery boards has a manual print action that prints that ticket regardless of S2.
+- S6: "El dispositivo de cocina al recibir el pedido" — orders already in the queue when the board opens are not printed: only orders arriving afterwards print automatically, so a refresh never reprints the whole board. Reprinting is the manual action of S5.
+- S7: User decision: "Todavía no compramos impresora" — printing goes through the browser print dialog with a self-contained 80mm document (no changes to the global print CSS of the corte de caja), behind a single print-transport module so a network/ESC-POS bridge can replace it later without touching the UI.
+- S8: The options are stored in the database like the kitchen toggle: readable by signed-in kitchen/POS users and by kitchen devices through the same device-secret validation the other `device_*` functions use, and writable only by an admin.
+
+## Tasks
+
+- T1a (S4, S6) — ticket document model + 80mm self-contained HTML + new-arrival baseline helper, with tests. Route: writer `gentle-ai-worker`. Commit: 2411c9a.
+- T1b (S7) — print transport interface, browser (hidden iframe) transport and its single extension point, with tests. Route: writer `gentle-ai-worker`. Commit: 2411c9a.
+- T2 (S1-S3, S8) — migration, settings RPCs, PGlite tests, settings repositories, database types. Route: writer `gentle-ai-worker`. Commit: 3f461d0 (PGlite RED 8 failed/1 passed → GREEN 9/9; repository 6/6; tsc 0).
+- T3 (S1-S3, S5) — wiring: board auto-print from the arrival baseline, manual print buttons, admin settings UI, open kitchen screen on send. Route: inline. Commit: 5804c1f (focused suites 25 files / 352 tests; full suite 125 files / 1510 tests; tsc 0; lint without new findings).
+- T4 (S1-S8) — README section (supported printers, how the options work, browser-print limitation) and feature close. Route: inline. Commit: the closing `docs(odd)` commit.
+- T5 — verification (high risk: migration + admin guard + device-secret read) by `gentle-ai-verify` against S1-S8. Route: independent verifier. Verdict: PASS S1-S8, no blockers, branch-bound to `5804c1f`. Evidence: repo suite 125 files / 1510 tests, tsc 0, oxlint 0 errors; verifier probes 31 added on top (129 files / 1541 tests, all green) in a scratch copy; table has RLS with 0 policies and no client privileges; `get_` rejects anon; cashier write rejected with `42501` and byte-identical data; direct table update/insert rejected; device read rejects null/short/unknown/revoked secrets. Its guard probes were adopted as `supabase/tests/kitchenTicketPrintingGuards.test.ts` (12 tests).
+
+## Advisories
+
+- A1: delivery tickets print without a turn (`#N` only exists in the kitchen queue), matching L5 and the delivery card.
+- A2: `device_kitchen_ticket_printing` answers any live device secret, including a waiter phone; it exposes only two read-only booleans and S8 only needs kitchen devices to read them.
+- A3: printing is per open board: a kitchen device and a till parked on `/cocina` with the option on each print their own copy. The device that sends an order never prints, so S3 holds.
+- A4: a print error banner stays until the next print attempt, not until the next reload.
+
+## Slices
+
+- 2411c9a ticket document + 80mm HTML + browser transport (≈600 lines, mostly tests).
+- 3f461d0 settings table + guarded RPCs + repository (≈380 lines).
+- 5804c1f board/orders wiring + settings UI (≈430 lines).
+
+One cohesive behavior, so a single review is reasonable; the three commits are the review order. The whole branch is 643 non-test plus 855 test lines, above the ~400-line single-slice guidance: if this ships as a PR, split it as printing core → settings → wiring, or chain it (T1/T2 are independent of each other).
+
+## Log
+
+- L1: "vamos a agregar una funcionalidad para usar inpresoras de tikets para la cocina que este la opcion de que apresca la interfaz de cocina al mandar pedidos i que valla a imprimir tiktes"
+- L2: Answered "¿Qué tipo de impresora de tiques vas a usar en cocina?" → "Todavía no compramos impresora".
+- L3: Answered "¿Desde qué dispositivo debe salir el tique?" → "El dispositivo de cocina al recibir el pedido".
+- L4: Answered "Cuando se manda un pedido, ¿qué debe pasar con la pantalla de cocina?" → "Abrir la pantalla de cocina automáticamente".
+- L5: Implementation decision: the turn printed on the ticket is the board queue position `#N` (there is no turn column in the database; `KitchenOrder` only carries `token`), passed into the ticket builder as an optional, additive `turn` option and printed like the card header. Token/ficha stays a separate line per S4.
