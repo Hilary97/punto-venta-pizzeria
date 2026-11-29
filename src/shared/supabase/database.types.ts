@@ -338,6 +338,17 @@ export interface Database {
           split_quarters_fee_cents?: number
         }
       }
+      kitchen_ticket_printing: EmptyRelationships & {
+        Row: {
+          id: boolean
+          auto_open_kitchen: boolean
+          auto_print_tickets: boolean
+          updated_at: string
+        }
+        // Fully revoked: read and written only through the functions below.
+        Insert: never
+        Update: never
+      }
       supplies: EmptyRelationships & {
         Row: {
           id: string
@@ -543,6 +554,12 @@ export interface Database {
       list_kitchen_orders: { Args: { p_station: string }; Returns: unknown }
       kitchen_enabled: { Args: Record<PropertyKey, never>; Returns: unknown }
       set_kitchen_enabled: { Args: { p_enabled: boolean }; Returns: unknown }
+      get_kitchen_ticket_printing: { Args: Record<PropertyKey, never>; Returns: unknown }
+      admin_set_kitchen_ticket_printing: {
+        Args: { p_auto_open_kitchen: boolean; p_auto_print_tickets: boolean }
+        Returns: unknown
+      }
+      device_kitchen_ticket_printing: { Args: { p_device_secret: string }; Returns: unknown }
       mark_station_ready: {
         Args: { p_order_id: string; p_station: string; p_line_ids: string[] }
         Returns: unknown
