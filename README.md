@@ -109,9 +109,8 @@ instead of crashing.
    - **SQL editor**: open the Supabase dashboard → SQL Editor, paste the
      contents of `supabase/migrations/20260912120000_init.sql`, and run it.
      Then paste and run `supabase/seed.sql` for sample categories/products.
-   - **Supabase CLI** (if you have it installed locally, unlike the
-     environment this project was built in): `npx supabase link --project-ref <ref>`
-     then `npx supabase db push`.
+   - **Supabase CLI** (recommended once the project is linked): see
+     *Applying migrations with the Supabase CLI* below.
 3. Create your first user by signing up through the app's login screen (or
    Authentication → Users → Add user in the dashboard). A `profiles` row is
    created automatically for every new `auth.users` row, defaulting to the
@@ -135,6 +134,39 @@ instead of crashing.
    select id, '', 'cashier' from auth.users
    on conflict (id) do nothing;
    ```
+
+## Applying migrations with the Supabase CLI
+
+Install the CLI **globally**, never through `npx`: `npx` downloads each version
+into its own cache directory, so every upgrade is a brand-new binary for macOS
+and the Keychain asks for your password again on every `db push`.
+
+```bash
+brew install supabase/tap/supabase   # fixed path: /opt/homebrew/bin/supabase
+supabase --version                   # 3.x from the tap
+supabase login                       # opens the browser once for your account
+supabase link --project-ref <ref>    # asks the DB password once; stores it in the Keychain
+```
+
+Then, from the repo root:
+
+```bash
+supabase db push --remote --dry-run   # lists only the pending migrations
+supabase db push --remote --yes       # applies them
+supabase db query --remote --read-only "<sql>"   # read-only checks against production
+```
+
+Durable credentials live in the macOS **Keychain** (service `Supabase CLI`), not
+in this repo and not in `.env`. Behaviour to expect:
+
+- The first `db push` on a new machine may show a Keychain dialog; choose
+  **Always Allow**. A `brew upgrade supabase` can show it once again, because the
+  Cellar path changes with the version.
+- Keep `/opt/homebrew/bin` ahead of any npm global prefix in your `PATH`, or a
+  `sudo npm i -g supabase` would shadow the brew binary and bring the prompts
+  back.
+- `db push` connects to Postgres as the `postgres` role: the `anon` key in
+  `.env` can never run DDL, which is why a privileged credential is required.
 
 ## Scripts
 
