@@ -28,6 +28,7 @@ src/
     sales/          cart, change calculation, POS screen, checkout modal
     returns/        return quantity validation, returns screen
     cash-register/  open register, corte de caja, cash session context
+    printing/       80mm kitchen tickets, their layout and the print transport
   shared/
     money.ts        cents-based arithmetic + MXN formatting
     supabase/       Supabase client, hand-written DB types, RPC helper
@@ -108,9 +109,8 @@ instead of crashing.
    - **SQL editor**: open the Supabase dashboard → SQL Editor, paste the
      contents of `supabase/migrations/20260912120000_init.sql`, and run it.
      Then paste and run `supabase/seed.sql` for sample categories/products.
-   - **Supabase CLI** (if you have it installed locally, unlike the
-     environment this project was built in): `npx supabase link --project-ref <ref>`
-     then `npx supabase db push`.
+   - **Supabase CLI** (recommended once the project is linked): see
+     *Applying migrations with the Supabase CLI* below.
 3. Create your first user by signing up through the app's login screen (or
    Authentication → Users → Add user in the dashboard). A `profiles` row is
    created automatically for every new `auth.users` row, defaulting to the
@@ -135,6 +135,39 @@ instead of crashing.
    on conflict (id) do nothing;
    ```
 
+## Applying migrations with the Supabase CLI
+
+Install the CLI **globally**, never through `npx`: `npx` downloads each version
+into its own cache directory, so every upgrade is a brand-new binary for macOS
+and the Keychain asks for your password again on every `db push`.
+
+```bash
+brew install supabase/tap/supabase   # fixed path: /opt/homebrew/bin/supabase
+supabase --version                   # 3.x from the tap
+supabase login                       # opens the browser once for your account
+supabase link --project-ref <ref>    # asks the DB password once; stores it in the Keychain
+```
+
+Then, from the repo root:
+
+```bash
+supabase db push --remote --dry-run   # lists only the pending migrations
+supabase db push --remote --yes       # applies them
+supabase db query --remote --read-only "<sql>"   # read-only checks against production
+```
+
+Durable credentials live in the macOS **Keychain** (service `Supabase CLI`), not
+in this repo and not in `.env`. Behaviour to expect:
+
+- The first `db push` on a new machine may show a Keychain dialog; choose
+  **Always Allow**. A `brew upgrade supabase` can show it once again, because the
+  Cellar path changes with the version.
+- Keep `/opt/homebrew/bin` ahead of any npm global prefix in your `PATH`, or a
+  `sudo npm i -g supabase` would shadow the brew binary and bring the prompts
+  back.
+- `db push` connects to Postgres as the `postgres` role: the `anon` key in
+  `.env` can never run DDL, which is why a privileged credential is required.
+
 ## Scripts
 
 ```bash
@@ -144,6 +177,44 @@ npm run lint      # oxlint
 npm run build     # type-check (tsc -b) + production build
 npm run preview   # preview the production build locally
 ```
+
+## Impresión de tiques en cocina
+
+La cocina puede imprimir un tique de 80 mm por cada pedido que llega a su estación. Las
+dos opciones viven en la base de datos (`kitchen_ticket_printing`) y se administran desde
+la pantalla **Cocina** (solo un admin puede cambiarlas):
+
+- **Imprimir tique en cocina al llegar el pedido** — el dispositivo de cocina imprime el
+tique de cada pedido que llega mientras su pantalla está abierta. Los pedidos que ya
+estaban en la cola al abrir la pantalla no se imprimen, así que refrescar nunca reimprime
+toda la cola; para repetir uno se usa **Imprimir tique** en su tarjeta.
+- **Abrir cocina al mandar un pedido** — al enviar un pedido desde `/pedidos`, la caja
+salta a la pantalla de Cocina.
+
+El tique sale con el diálogo de impresión del navegador, en un documento propio de 80 mm
+(`@page { size: 80mm auto }`): funciona con cualquier impresora térmica que tenga su
+driver instalado en el equipo, sin instalar nada más, y muestra turno, mesa o cliente,
+hora, servicio, ficha, hora de recogida, mesero, cada línea con porciones, estilos,
+ingredientes y extras, notas y la estación que lo imprimió.
+
+El transporte está aislado en `src/features/printing/infrastructure/printTransport.ts`:
+para pasar a una impresora de red ESC/POS (por ejemplo con un puente local tipo QZ Tray)
+se implementa otra `PrintTransport` y se devuelve desde `activePrintTransport()`; ni las
+pantallas ni las opciones cambian. Con el diálogo del navegador el sistema operativo
+muestra su ventana de impresión; para impresión silenciosa hace falta ese puente local.
+
+Con **Imprimir tique en cocina al llegar el pedido** prendido, los pedidos nuevos **ya no toman
+ficha**: el reparto de fichas físicas (1..50) se pausa y el tique impreso pasa a identificar el
+pedido por mesa y nombre del cliente. La pausa vive en la base (`free_order_token()` devuelve
+`null` en ese modo, y por ahí pasan el alta, la liberación de programados y la re-adquisición al
+agregar productos). Los pedidos que ya estaban abiertos conservan su ficha hasta cerrarse, y al
+apagar la opción las fichas vuelven a repartirse. Migración asociada:
+`supabase/migrations/20261205120000_no_token_when_printing.sql`.
+
+Requiere la migración `supabase/migrations/20261204120000_kitchen_ticket_printing.sql`
+(tabla más los RPCs `get_kitchen_ticket_printing`, `admin_set_kitchen_ticket_printing` y
+`device_kitchen_ticket_printing`). Sin ella, la pantalla de Cocina muestra el error de
+carga de las opciones y la impresión automática queda apagada.
 
 ## Deploying to Vercel
 
@@ -177,6 +248,12 @@ project or Supabase cloud project was created here), but the repo is ready:
 6. Try calling `create_sale` with a tampered price via the Supabase client
    directly (e.g. from the browser console) → confirm the server still
    charges the real DB price.
+7. From an admin account, turn on **Imprimir tique en cocina al llegar el pedido**
+   and open a kitchen device: send an order from `/pedidos` on another screen →
+   confirm exactly one ticket prints for the new order (the queue already on
+   screen must not print again), and that **Imprimir tique** on a card prints it
+   again. Turn on **Abrir cocina al mandar un pedido** → confirm the till opens
+   Cocina right after sending.
 
 ## Notes / known limitations
 

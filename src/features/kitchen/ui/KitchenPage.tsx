@@ -1,6 +1,9 @@
 import { useMemo, useState } from 'react'
 import { cn } from '../../../shared/ui/cn'
 import { useAuth } from '../../auth/ui/AuthContext'
+import { fetchPrinterSettings } from '../../printing/infrastructure/printerSettingsRepository'
+import { PrinterSettingsSection } from '../../printing/ui/PrinterSettingsSection'
+import { usePrinterSettings } from '../../printing/ui/usePrinterSettings'
 import { KITCHEN_STATIONS, STATION_LABELS, type KitchenStation } from '../domain/kitchen'
 import { authenticatedKitchenSource } from '../infrastructure/kitchenRepository'
 import { KitchenBoard } from './KitchenBoard'
@@ -11,10 +14,19 @@ export function KitchenPage() {
   const { profile } = useAuth()
   const [station, setStation] = useState<KitchenStation>('pizza')
   const source = useMemo(() => authenticatedKitchenSource(station), [station])
+  const canEdit = profile?.role === 'admin'
+  const printer = usePrinterSettings(fetchPrinterSettings)
 
   return (
     <div className="flex flex-col">
-      <KitchenSwitch canEdit={profile?.role === 'admin'} />
+      <KitchenSwitch canEdit={canEdit} />
+      <PrinterSettingsSection
+        canEdit={canEdit}
+        settings={printer.settings}
+        error={printer.error}
+        saving={printer.saving}
+        onChange={(next) => void printer.save(next)}
+      />
       <div role="tablist" aria-label="Estación de cocina" className="flex gap-2 px-4 pt-4">
         {KITCHEN_STATIONS.map((value) => (
           <button
@@ -32,7 +44,13 @@ export function KitchenPage() {
           </button>
         ))}
       </div>
-      <KitchenBoard key={station} source={source} stationLabel={STATION_LABELS[station]} />
+      <KitchenBoard
+        key={station}
+        source={source}
+        stationLabel={STATION_LABELS[station]}
+        station={station}
+        autoPrint={printer.settings?.autoPrintTickets ?? false}
+      />
     </div>
   )
 }

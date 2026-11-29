@@ -6,6 +6,8 @@ import { clearDevice } from '../../waiters/domain/deviceStorage'
 import { clearShift } from '../../waiters/domain/shiftStorage'
 import { deviceKindStation, STATION_LABELS, type KitchenSource } from '../domain/kitchen'
 import { createDeviceKitchenSource } from '../infrastructure/kitchenRepository'
+import { fetchDevicePrinterSettings } from '../../printing/infrastructure/printerSettingsRepository'
+import { usePrinterSettings } from '../../printing/ui/usePrinterSettings'
 import { RevokedDeviceScreen } from '../../waiters/ui/RevokedDeviceScreen'
 import { KitchenBoard } from './KitchenBoard'
 
@@ -13,6 +15,8 @@ import { KitchenBoard } from './KitchenBoard'
 export function KitchenDeviceApp({ device }: { device: AuthorizedDevice }) {
   const [revoked, setRevoked] = useState(false)
   const station = deviceKindStation(device.kind)
+  const loadPrinterSettings = useMemo(() => () => fetchDevicePrinterSettings(device.secret), [device.secret])
+  const printer = usePrinterSettings(loadPrinterSettings)
 
   const handleRevoked = useCallback(() => {
     clearDevice()
@@ -41,7 +45,12 @@ export function KitchenDeviceApp({ device }: { device: AuthorizedDevice }) {
         </Link>
       </header>
       <main className="flex-1">
-        <KitchenBoard source={source} stationLabel={stationLabel} />
+        <KitchenBoard
+          source={source}
+          stationLabel={stationLabel}
+          station={station}
+          autoPrint={printer.settings?.autoPrintTickets ?? false}
+        />
       </main>
     </div>
   )

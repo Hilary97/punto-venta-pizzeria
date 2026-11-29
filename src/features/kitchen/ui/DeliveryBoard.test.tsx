@@ -2,7 +2,14 @@ import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DeliverySource, KitchenOrder } from '../domain/kitchen'
+import { printKitchenTicket } from '../../printing/ui/printTicket'
 import { DeliveryBoard } from './DeliveryBoard'
+
+vi.mock('../../printing/ui/printTicket', () => ({ printKitchenTicket: vi.fn().mockResolvedValue(undefined) }))
+
+beforeEach(() => {
+  vi.mocked(printKitchenTicket).mockReset().mockResolvedValue(undefined)
+})
 
 function order(overrides: Partial<KitchenOrder> = {}): KitchenOrder {
   return {
@@ -396,5 +403,18 @@ describe('DeliveryBoard', () => {
     expect(screen.getByText('2 × Hamburguesa (Doble)').closest('ul')).toHaveClass('text-lg')
     expect(screen.getByText(/Bien cocida/)).toHaveClass('text-base')
     expect(screen.getByText(/Sin cebolla en todo/)).toHaveClass('text-base')
+  })
+
+  it('prints a ready ticket from its Imprimir tique button', async () => {
+    render(<DeliveryBoard source={makeSource()} />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Imprimir tique' }))
+    expect(printKitchenTicket).toHaveBeenCalledWith(expect.objectContaining({ id: 'o1' }), { station: null, turn: null })
+  })
+
+  it('shows the error when a ticket cannot be printed', async () => {
+    vi.mocked(printKitchenTicket).mockRejectedValueOnce(new Error('No se pudo imprimir el tique.'))
+    render(<DeliveryBoard source={makeSource()} />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Imprimir tique' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo imprimir el tique.')
   })
 })

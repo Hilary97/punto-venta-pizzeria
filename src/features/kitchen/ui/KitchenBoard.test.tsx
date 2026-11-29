@@ -2,7 +2,14 @@ import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { KitchenOrder, KitchenSource } from '../domain/kitchen'
+import { printKitchenTicket } from '../../printing/ui/printTicket'
 import { KitchenBoard } from './KitchenBoard'
+
+vi.mock('../../printing/ui/printTicket', () => ({ printKitchenTicket: vi.fn().mockResolvedValue(undefined) }))
+
+beforeEach(() => {
+  vi.mocked(printKitchenTicket).mockReset().mockResolvedValue(undefined)
+})
 
 function order(overrides: Partial<KitchenOrder> = {}): KitchenOrder {
   return {
@@ -291,13 +298,13 @@ describe('KitchenBoard', () => {
     expect(within(card).getByText('Ficha 3')).toBeVisible()
   })
 
-  it('shows the token, or Sin ficha when the order has none', async () => {
+  it('shows Ficha N only for a numeric token, and nothing for a tokenless one', async () => {
     const orders = [order(), order({ id: 'o2', tableNumber: 5, customerName: null, token: null })]
     render(<KitchenBoard source={makeSource([orders])} stationLabel="Pizzas" />)
     const first = (await screen.findByText('M-4 · Ana')).closest('li')!
     expect(within(first).getByText('Ficha 7')).toBeVisible()
     const second = screen.getByText('M-5').closest('li')!
-    expect(within(second).getByText('Sin ficha')).toBeVisible()
+    expect(within(second).queryByText(/Ficha|Sin ficha/)).toBeNull()
   })
 
   it('shows the empty state', async () => {
@@ -501,5 +508,39 @@ describe('KitchenBoard', () => {
     expect(screen.getByText('2 × Hamburguesa (Doble)').closest('ul')).toHaveClass('text-3xl')
     expect(screen.getByText(/Bien cocida/)).toHaveClass('text-xl')
     expect(screen.getByText(/Sin cebolla en todo/)).toHaveClass('text-xl')
+  })
+
+  it('prints only the ticket that arrives while the board is open', async () => {
+    const source = makeSource([[order()], [order(), order({ id: 'o2', tableNumber: 5, customerName: null })]])
+    render(<KitchenBoard source={source} stationLabel="Pizzas" station="pizza" autoPrint />)
+    await screen.findByText('M-4 · Ana')
+    await userEvent.click(screen.getByRole('button', { name: 'Actualizar' }))
+    expect(await screen.findByText('M-5')).toBeVisible()
+    await waitFor(() => expect(printKitchenTicket).toHaveBeenCalledTimes(1))
+    expect(printKitchenTicket).toHaveBeenCalledWith(expect.objectContaining({ id: 'o2' }), { station: 'pizza', turn: 2 })
+  })
+
+  it('prints nothing new when the printing option is off', async () => {
+    const source = makeSource([[order()], [order(), order({ id: 'o2', tableNumber: 5, customerName: null })]])
+    render(<KitchenBoard source={source} stationLabel="Pizzas" station="pizza" />)
+    await screen.findByText('M-4 · Ana')
+    await userEvent.click(screen.getByRole('button', { name: 'Actualizar' }))
+    expect(await screen.findByText('M-5')).toBeVisible()
+    expect(printKitchenTicket).not.toHaveBeenCalled()
+  })
+
+  it('prints one ticket from its Imprimir tique button even when the option is off', async () => {
+    render(<KitchenBoard source={makeSource()} stationLabel="Pizzas" station="pizza" />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Imprimir tique' }))
+    expect(printKitchenTicket).toHaveBeenCalledWith(expect.objectContaining({ id: 'o1' }), { station: 'pizza', turn: 1 })
+  })
+
+  it('shows the error when a ticket cannot be printed', async () => {
+    vi.mocked(printKitchenTicket).mockRejectedValueOnce(new Error('No se pudo imprimir el tique.'))
+    const source = makeSource([[order()], [order(), order({ id: 'o2', tableNumber: 5, customerName: null })]])
+    render(<KitchenBoard source={source} stationLabel="Pizzas" station="pizza" autoPrint />)
+    await screen.findByText('M-4 · Ana')
+    await userEvent.click(screen.getByRole('button', { name: 'Actualizar' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo imprimir el tique.')
   })
 })

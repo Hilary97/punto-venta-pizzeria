@@ -9,13 +9,17 @@ interface SheetProps {
   children: ReactNode
   /** Pinned below the scrolling content, e.g. the primary action. */
   footer?: ReactNode
+  /** `wide` lets large lists breathe on tablets and desktops; defaults to the classic narrow sheet. */
+  size?: 'default' | 'wide'
+  /** `center` lifts the sheet off the bottom edge from `sm` up; mobile always uses the bottom sheet. */
+  placement?: 'bottom' | 'center'
   className?: string
 }
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
 /** Bottom sheet: modal dialog that closes with Escape or the backdrop and gives focus back to its opener. */
-export function Sheet({ title, description, onClose, children, footer, className }: SheetProps) {
+export function Sheet({ title, description, onClose, children, footer, size = 'default', placement = 'bottom', className }: SheetProps) {
   const titleId = useId()
   const descriptionId = useId()
   const panelRef = useRef<HTMLDivElement>(null)
@@ -62,7 +66,12 @@ export function Sheet({ title, description, onClose, children, footer, className
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center">
+    <div
+      className={cn(
+        'fixed inset-0 z-50 flex items-end justify-center',
+        placement === 'center' && 'sm:items-center',
+      )}
+    >
       <div data-testid="sheet-backdrop" aria-hidden="true" onClick={onClose} className="absolute inset-0 bg-slate-900/50 dark:bg-black/60" />
       <div
         ref={panelRef}
@@ -73,7 +82,9 @@ export function Sheet({ title, description, onClose, children, footer, className
         tabIndex={-1}
         onKeyDown={trapTab}
         className={cn(
-          'relative flex max-h-[92dvh] w-full flex-col rounded-t-2xl bg-white shadow-xl focus:outline-none sm:max-w-lg',
+          'relative flex w-full flex-col rounded-t-2xl bg-white shadow-xl focus:outline-none max-h-[92dvh]',
+          size === 'wide' ? 'sm:max-w-3xl lg:max-w-5xl' : 'sm:max-w-lg',
+          placement === 'center' && 'sm:rounded-2xl sm:max-h-[85dvh]',
           className,
         )}
       >

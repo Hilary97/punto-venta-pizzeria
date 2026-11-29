@@ -213,8 +213,8 @@ export function MesaStep({
 }
 
 /**
- * Detail lines of an occupied tile: `Ficha 7 · 25 min` on one line, the waiter below, and the
- * schedule (instead of the "Sin ficha" line, which says nothing for a scheduled order).
+ * Detail lines of an occupied tile: `Ficha 7 · 25 min` (or `25 min` when the order reports no
+ * ficha) on one line, the waiter below, and the schedule for a scheduled order.
  */
 function OccupiedDetail({ info }: { info: TableOccupancy }) {
   const waiter = info.order.waiterName;

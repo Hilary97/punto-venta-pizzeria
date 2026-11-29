@@ -69,6 +69,8 @@ interface OrdersWorkspaceProps {
   onShiftExpired?: () => void
   /** Phones in the app layout have a bottom nav; fixed bars sit above it. Device apps have none. */
   aboveBottomNav?: boolean
+  /** After an order is sent successfully; the signed-in page uses it to open the kitchen screen. */
+  onOrderSent?: () => void
 }
 
 /** Most tiles Más vendidas shows. */
@@ -111,7 +113,7 @@ function usableQuickPicks(picks: PopularPick[], products: Product[], pizzaCatalo
   return usable
 }
 
-export function OrdersWorkspace({ source, shift, canCharge, onChangeWaiter, onShiftExpired, aboveBottomNav = false }: OrdersWorkspaceProps) {
+export function OrdersWorkspace({ source, shift, canCharge, onChangeWaiter, onShiftExpired, aboveBottomNav = false, onOrderSent }: OrdersWorkspaceProps) {
   const filterId = useId()
   const [categories, setCategories] = useState<Category[]>([])
   const [products, setProducts] = useState<Product[]>([])
@@ -335,6 +337,7 @@ export function OrdersWorkspace({ source, shift, canCharge, onChangeWaiter, onSh
       setService(null)
     }
     await reloadOrders()
+    onOrderSent?.()
   }
 
   async function handleConfirmCancel() {
@@ -596,6 +599,8 @@ export function OrdersWorkspace({ source, shift, canCharge, onChangeWaiter, onSh
 
       {isOrdersOpen && (
         <Sheet
+          size="wide"
+          placement="center"
           title="Pedidos abiertos"
           onClose={() => {
             // The note and cancel dialogs sit on top of this sheet: Escape belongs to them.

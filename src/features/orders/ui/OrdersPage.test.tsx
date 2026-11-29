@@ -13,12 +13,19 @@ import { addOrderItems, cancelOrder, createOrder, listOpenOrders, setOrderNotes 
 import { pizzaCatalogFixture } from '../../pizza/ui/pizzaCatalogFixture'
 import { GHOST_TAP_GUARD_MS } from '../../pizza/ui/PizzaBuilderModal'
 import { subscribeKitchenChanges } from '../../kitchen/infrastructure/kitchenRepository'
+import { fetchPrinterSettings } from '../../printing/infrastructure/printerSettingsRepository'
 import { OrdersPage } from './OrdersPage'
 
 /** Real wait for the builder's ghost-tap guard after a size tap moves on by itself. */
 const waitGhostTapGuard = () => act(() => new Promise((resolve) => setTimeout(resolve, GHOST_TAP_GUARD_MS)))
 
 vi.mock('../../kitchen/infrastructure/kitchenRepository', () => ({ subscribeKitchenChanges: vi.fn() }))
+
+vi.mock('../../printing/infrastructure/printerSettingsRepository', () => ({
+  fetchPrinterSettings: vi.fn(),
+  fetchDevicePrinterSettings: vi.fn(),
+  setPrinterSettings: vi.fn(),
+}))
 
 vi.mock('../../pizza/infrastructure/pizzaRepository', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../pizza/infrastructure/pizzaRepository')>()),
@@ -81,6 +88,7 @@ beforeEach(() => {
   ])
   vi.mocked(listOpenOrders).mockResolvedValue([openOrder])
   vi.mocked(createOrder).mockResolvedValue('new-order')
+  vi.mocked(fetchPrinterSettings).mockResolvedValue({ autoOpenKitchen: false, autoPrintTickets: false })
   vi.mocked(addOrderItems).mockResolvedValue('order-1')
   vi.mocked(cancelOrder).mockResolvedValue('order-1')
   vi.mocked(setOrderNotes).mockResolvedValue('order-1')
@@ -102,6 +110,15 @@ async function openOrdersSheet(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe('open orders', () => {
+  it('opens the pedidos abiertos sheet wide and vertically centered', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    const dialog = await openOrdersSheet(user)
+    expect(dialog).toHaveClass('sm:max-w-3xl', 'lg:max-w-5xl', 'sm:rounded-2xl', 'sm:max-h-[85dvh]')
+    expect(dialog).not.toHaveClass('sm:max-w-lg')
+    expect(dialog.parentElement).toHaveClass('sm:items-center')
+  })
+
   it('reloads the open orders, not the catalog, when the realtime signal arrives', async () => {
     const other: Order = { ...openOrder, id: 'order-2', tableNumber: 5, customerName: 'Beto', token: 13 }
     vi.mocked(listOpenOrders).mockResolvedValueOnce([openOrder]).mockResolvedValue([openOrder, other])
@@ -230,7 +247,7 @@ describe('open orders', () => {
     expect(within(delivered).getByText('Entregado')).toBeVisible()
     expect(within(delivered).queryByText('Sin ficha')).not.toBeInTheDocument()
     const pending = screen.getByText('Beto').closest('li')!
-    expect(within(pending).getByText('Sin ficha')).toBeVisible()
+    expect(within(pending).queryByText(/Ficha|Sin ficha/)).not.toBeInTheDocument()
     expect(within(pending).queryByText('Entregado')).not.toBeInTheDocument()
   })
 
@@ -533,7 +550,7 @@ describe('guided steps: step indicator and Mesa step', () => {
     expect(tableTile(3)).toHaveClass('min-h-[104px]')
   })
 
-  it('shows a scheduled table with its time instead of the Sin ficha line', async () => {
+  it('shows a tokenless table with its schedule, without any ficha mention', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(at(10, 25))
     vi.mocked(listOpenOrders).mockResolvedValue([
@@ -543,7 +560,19 @@ describe('guided steps: step indicator and Mesa step', () => {
     await screen.findByRole('heading', { name: 'Elige la mesa' })
     expect(tableTile(3)).toHaveTextContent('Ocupada')
     expect(tableTile(3)).toHaveTextContent(/Programado \d{1,2}:30/)
-    expect(tableTile(3)).not.toHaveTextContent('Sin ficha')
+    expect(tableTile(3)).not.toHaveTextContent(/Ficha|Sin ficha/)
+    expect(tableTile(3)).toHaveTextContent('Jorge')
+  })
+
+  it('shows a tokenless open table with minutes and waiter only', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(at(10, 25))
+    vi.mocked(listOpenOrders).mockResolvedValue([{ ...openOrder, token: null, waiterName: 'Jorge' }])
+    renderPage()
+    await screen.findByRole('heading', { name: 'Elige la mesa' })
+    expect(tableTile(3)).toHaveTextContent('Ocupada')
+    expect(tableTile(3)).toHaveTextContent('25 min')
+    expect(tableTile(3)).not.toHaveTextContent(/Ficha|Sin ficha/)
     expect(tableTile(3)).toHaveTextContent('Jorge')
   })
 
@@ -1073,6 +1102,24 @@ describe('guided steps: Revisar step', () => {
     expect(screen.getByRole('button', { name: 'Aquí' })).toHaveAttribute('aria-pressed', 'false')
     expect(tableTile(4)).toHaveAttribute('aria-pressed', 'false')
     expect(screen.getByText('Falta: elegir Aquí o Para llevar')).toBeVisible()
+  })
+
+  it('opens the kitchen screen after sending when the option is on', async () => {
+    vi.mocked(fetchPrinterSettings).mockResolvedValue({ autoOpenKitchen: true, autoPrintTickets: false })
+    const user = userEvent.setup()
+    renderPage()
+    await reachReview(user, { taps: 2, name: 'Luis Perez' })
+    await user.click(screen.getByRole('button', { name: /enviar a cocina/i }))
+    expect(await screen.findByTestId('location')).toHaveTextContent('/cocina')
+  })
+
+  it('stays on the orders screen when the option is off', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await reachReview(user, { taps: 2, name: 'Luis Perez' })
+    await user.click(screen.getByRole('button', { name: /enviar a cocina/i }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Pedido registrado correctamente.')
+    expect(screen.queryByTestId('location')).toBeNull()
   })
 
   it('shows an error banner and keeps the draft when sending fails', async () => {
