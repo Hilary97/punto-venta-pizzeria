@@ -599,6 +599,8 @@ export function OrdersWorkspace({ source, shift, canCharge, onChangeWaiter, onSh
 
       {isOrdersOpen && (
         <Sheet
+          size="wide"
+          placement="center"
           title="Pedidos abiertos"
           onClose={() => {
             // The note and cancel dialogs sit on top of this sheet: Escape belongs to them.

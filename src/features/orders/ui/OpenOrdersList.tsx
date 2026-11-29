@@ -29,47 +29,48 @@ export function OpenOrdersList({
   }
 
   return (
-    <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-      {orders.map((order) => (
-        <li key={order.id} className="flex min-w-0 flex-col gap-2 rounded-xl border border-slate-200 bg-white p-3">
-          <div className="flex items-center justify-between gap-2">
-            {order.tableNumber !== null && (
-              <span className="rounded-lg bg-red-700 px-3 py-1 text-lg font-bold text-white">{tableLabel(order.tableNumber)}</span>
-            )}
-            {order.customerName && <span className="min-w-0 break-words font-semibold text-slate-900">{order.customerName}</span>}
-          </div>
-          <ServiceBadge service={order.service} />
-          {isWaitingScheduled(order) ? (
-            <p className="self-start rounded-lg border-2 border-sky-500 bg-sky-50 px-3 py-1 text-lg font-bold text-sky-900 dark:border-sky-600 dark:bg-sky-950/60 dark:text-sky-100">
-              Programado
-            </p>
-          ) : isFullyDelivered(order) ? (
-            <p className="self-start rounded-lg border-2 border-emerald-500 bg-emerald-50 px-3 py-1 text-lg font-bold text-emerald-900 dark:border-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-100">
-              Entregado
-            </p>
-          ) : (
-            order.token !== undefined && (
-              <p className="self-start rounded-lg border-2 border-amber-500 bg-amber-50 px-3 py-1 text-lg font-bold text-amber-900 dark:border-amber-600 dark:bg-amber-950/60 dark:text-amber-100">
-                {tokenLabel(order.token)}
+    <div className="@container">
+      <ul className="grid gap-3 @md:grid-cols-2 @4xl:grid-cols-3">
+        {orders.map((order) => (
+          <li key={order.id} className="flex min-w-0 flex-col gap-2 rounded-xl border border-slate-200 bg-white p-3">
+            <div className="flex flex-wrap items-center gap-2">
+              {order.tableNumber !== null && (
+                <span className="rounded-lg bg-red-700 px-3 py-1 text-lg font-bold text-white">{tableLabel(order.tableNumber)}</span>
+              )}
+              {order.customerName && <span className="min-w-0 break-words font-semibold text-slate-900">{order.customerName}</span>}
+            </div>
+            <ServiceBadge service={order.service} />
+            {isWaitingScheduled(order) ? (
+              <p className="self-start rounded-lg border-2 border-sky-500 bg-sky-50 px-3 py-1 text-lg font-bold text-sky-900 dark:border-sky-600 dark:bg-sky-950/60 dark:text-sky-100">
+                Programado
               </p>
-            )
-          )}
-          {order.scheduledFor && <p className="font-semibold text-sky-800 dark:text-sky-300">{pickupTimeLabel(order.scheduledFor)}</p>}
-          {order.waiterName && <p className="text-sm text-slate-500">Atendió: {order.waiterName}</p>}
-          <ul className="flex-1 text-slate-700">
-            {order.items.map((item) => {
-              const { title, groups } = pizzaLabelLayout(productLineLabel(item.productName, item.variant))
-              return (
-                <li key={item.id} className="break-words">
-                  {title} × {item.quantity}
-                  <PizzaLabelGroups groups={groups} />
-                  {item.notes && <span className="block text-sm text-slate-500">Nota: {item.notes}</span>}
-                </li>
+            ) : isFullyDelivered(order) ? (
+              <p className="self-start rounded-lg border-2 border-emerald-500 bg-emerald-50 px-3 py-1 text-lg font-bold text-emerald-900 dark:border-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-100">
+                Entregado
+              </p>
+            ) : (
+              order.token !== undefined && (
+                <p className="self-start rounded-lg border-2 border-amber-500 bg-amber-50 px-3 py-1 text-lg font-bold text-amber-900 dark:border-amber-600 dark:bg-amber-950/60 dark:text-amber-100">
+                  {tokenLabel(order.token)}
+                </p>
               )
-            })}
-          </ul>
+            )}
+            {order.scheduledFor && <p className="font-semibold text-sky-800 dark:text-sky-300">{pickupTimeLabel(order.scheduledFor)}</p>}
+            {order.waiterName && <p className="text-sm text-slate-500">Atendió: {order.waiterName}</p>}
+            <ul className="flex-1 text-slate-700">
+              {order.items.map((item) => {
+                const { title, groups } = pizzaLabelLayout(productLineLabel(item.productName, item.variant))
+                return (
+                  <li key={item.id} className="break-words">
+                    {title} × {item.quantity}
+                    <PizzaLabelGroups groups={groups} />
+                    {item.notes && <span className="block text-sm text-slate-500">Nota: {item.notes}</span>}
+                  </li>
+                )
+              })}
+            </ul>
           {order.notes && <p className="break-words rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950/60 dark:text-amber-100">Nota del pedido: {order.notes}</p>}
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 gap-2 @md:grid-cols-2">
             <Button variant="secondary" className="min-h-11 px-3 py-2 text-sm" disabled={disabled} onClick={() => onAddItems(order)}>
               Agregar productos
             </Button>
@@ -91,5 +92,6 @@ export function OpenOrdersList({
         </li>
       ))}
     </ul>
+    </div>
   )
 }

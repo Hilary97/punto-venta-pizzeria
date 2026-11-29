@@ -110,6 +110,15 @@ async function openOrdersSheet(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe('open orders', () => {
+  it('opens the pedidos abiertos sheet wide and vertically centered', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    const dialog = await openOrdersSheet(user)
+    expect(dialog).toHaveClass('sm:max-w-3xl', 'lg:max-w-5xl', 'sm:rounded-2xl', 'sm:max-h-[85dvh]')
+    expect(dialog).not.toHaveClass('sm:max-w-lg')
+    expect(dialog.parentElement).toHaveClass('sm:items-center')
+  })
+
   it('reloads the open orders, not the catalog, when the realtime signal arrives', async () => {
     const other: Order = { ...openOrder, id: 'order-2', tableNumber: 5, customerName: 'Beto', token: 13 }
     vi.mocked(listOpenOrders).mockResolvedValueOnce([openOrder]).mockResolvedValue([openOrder, other])
